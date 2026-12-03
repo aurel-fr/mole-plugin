@@ -1,0 +1,27 @@
+[package]
+name = "mole-plugin"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "An MCP server that fetches MoLE-protected URLs with World ID endorsements"
+repository = "https://github.com/aurel-fr/mole-plugin"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+base64 = "0.23.1"
+ec-ihat = { git = "https://github.com/Moderation-of-unLinkable-Endorsements/mole-p256-rs", rev = "95f64290b2a0dc77ba0e819740d0f2e38a2fcee3", version = "0.1.0" }
+getrandom = "0.4.3"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "form", "json"] }
+rmcp = { version = "3.12.1", features = ["server", "transport-io", "macros"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.3"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "io-util", "net", "sync", "time"] }
+
+[dev-dependencies]
+axum = "0.8.9"
+
+[lints.rust]
+unsafe_code = "forbid"
