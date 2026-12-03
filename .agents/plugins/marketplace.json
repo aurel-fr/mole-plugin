@@ -1,0 +1,16 @@
+{
+  "name": "mole-plugin",
+  "interface": {
+    "displayName": "MoLE"
+  },
+  "plugins": [
+    {
+      "name": "mole-plugin",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

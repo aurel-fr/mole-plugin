@@ -1,0 +1,14 @@
+{
+  "name": "mole-plugin",
+  "description": "A MoLE client for agents.",
+  "owner": {
+    "name": "aurel-fr"
+  },
+  "plugins": [
+    {
+      "name": "mole-plugin",
+      "source": "./",
+      "description": "Fetch MoLE-protected URLs with anonymous credentials from World ID endorsements."
+    }
+  ]
+}

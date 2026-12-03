@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "mole": {
+      "command": "mole-plugin",
+      "env_vars": [
+        "MOLE_MODERATOR_CONFIGURATION_URL",
+        "WORLD_IDP_ISSUER",
+        "MOLE_STATE_FILE",
+        "XDG_STATE_HOME",
+        "MOLE_OAUTH_CALLBACK_PORT"
+      ]
+    }
+  }
+}

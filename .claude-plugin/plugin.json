@@ -1,0 +1,10 @@
+{
+  "name": "mole-plugin",
+  "version": "0.1.0",
+  "description": "Fetch MoLE-protected URLs with anonymous credentials from World ID endorsements.",
+  "author": {
+    "name": "aurel-fr"
+  },
+  "repository": "https://github.com/aurel-fr/mole-plugin",
+  "license": "MIT OR Apache-2.0"
+}
