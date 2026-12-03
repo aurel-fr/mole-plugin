@@ -23,6 +23,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = MoleClient::new(
         http_client()?,
         issuer,
+        setting("MOLE_MODERATOR_CONFIGURATION_URL")?,
         store,
         setting("MOLE_OAUTH_CALLBACK_PORT")?.unwrap_or(0),
     );

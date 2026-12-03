@@ -29,6 +29,10 @@ impl<'a> Reader<'a> {
         Some(head)
     }
 
+    pub fn u64(&mut self) -> Option<u64> {
+        self.bytes(8)?.try_into().ok().map(u64::from_be_bytes)
+    }
+
     /// Reads a `<V>`, rejecting a length prefix longer than needed.
     pub fn vector(&mut self) -> Option<&'a [u8]> {
         let first = *self.0.first()?;
@@ -97,6 +101,16 @@ mod tests {
         put_vector(&mut out, &[0; 64]);
         assert_eq!(out[..2], [0x40, 0x40]);
         assert_eq!(out.len(), 66);
+    }
+
+    #[test]
+    fn reader_reads_fields_in_order() {
+        let mut body = 7u64.to_be_bytes().to_vec();
+        put_vector(&mut body, b"ctx");
+        let mut reader = Reader::new(&body);
+        assert_eq!(reader.u64(), Some(7));
+        assert_eq!(reader.vector(), Some(&b"ctx"[..]));
+        assert_eq!(reader.finish(), Some(()));
     }
 
     #[test]

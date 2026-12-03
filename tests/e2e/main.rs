@@ -2,6 +2,7 @@
 
 mod endorsements;
 mod fake;
+mod fetch;
 
 use std::num::NonZeroU16;
 use std::path::Path;
@@ -24,6 +25,7 @@ async fn start(name: &str) -> (Arc<Fake>, MoleClient) {
     let client = MoleClient::new(
         no_redirects(),
         Url::parse(&fake.base).unwrap(),
+        Some(Url::parse(&fake.url("/moderator/configuration")).unwrap()),
         Store::new(state_dir.join("state.json")),
         0,
     );

@@ -11,12 +11,16 @@ use reqwest::Url;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
+use crate::moderator::CredentialKey;
 use crate::wire::base64url;
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct State {
     pub endorsements: Vec<StoredEndorsement>,
+    pub credentials: Vec<StoredCredential>,
+    /// Presented credentials whose update hasn't arrived (Protocols §5.2.4).
+    pub pending: Vec<PendingSpend>,
     /// World IdP tokens by the resource they are bound to (RFC 8707).
     pub tokens: BTreeMap<String, StoredToken>,
 }
@@ -34,6 +38,46 @@ pub(crate) struct StoredEndorsement {
     pub endorsement: Vec<u8>,
 }
 
+/// The Moderator and key that a credential is spent with.
+#[derive(Clone, Serialize, Deserialize)]
+pub(crate) struct CredentialOrigin {
+    #[serde(with = "url_string")]
+    pub configuration_url: Url,
+    #[serde(with = "url_string")]
+    pub issuance_uri: Url,
+    #[serde(flatten)]
+    pub key: CredentialKey,
+}
+
+impl CredentialOrigin {
+    /// Whether a credential from `self` can be spent where `other` is challenged.
+    pub fn matches(&self, other: &Self) -> bool {
+        self.configuration_url == other.configuration_url
+            && self.key.public_key == other.key.public_key
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+pub(crate) struct StoredCredential {
+    #[serde(flatten)]
+    pub origin: CredentialOrigin,
+    /// ec-act's encoding.
+    #[serde(with = "base64url")]
+    pub credential: Vec<u8>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub(crate) struct PendingSpend {
+    #[serde(flatten)]
+    pub origin: CredentialOrigin,
+    #[serde(with = "base64url")]
+    pub spend_state: Vec<u8>,
+    #[serde(with = "base64url")]
+    pub recovery_handle: Vec<u8>,
+    /// Unix seconds.
+    pub sent_at: u64,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub(crate) struct StoredToken {
     #[serde(with = "url_string")]
@@ -43,6 +87,13 @@ pub(crate) struct StoredToken {
     pub refresh_token: Option<String>,
     /// Unix seconds, or `None` when the server didn't say.
     pub expires_at: Option<u64>,
+}
+
+impl State {
+    pub fn remove_pending(&mut self, recovery_handle: &[u8]) {
+        self.pending
+            .retain(|spend| spend.recovery_handle != recovery_handle);
+    }
 }
 
 #[derive(Clone)]

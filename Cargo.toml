@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 base64 = "0.23.1"
+ec-act = { git = "https://github.com/Moderation-of-unLinkable-Endorsements/mole-p256-rs", rev = "95f64290b2a0dc77ba0e819740d0f2e38a2fcee3", version = "0.1.0" }
 ec-ihat = { git = "https://github.com/Moderation-of-unLinkable-Endorsements/mole-p256-rs", rev = "95f64290b2a0dc77ba0e819740d0f2e38a2fcee3", version = "0.1.0" }
 getrandom = "0.4.3"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "form", "json"] }
