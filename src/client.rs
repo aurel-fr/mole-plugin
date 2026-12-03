@@ -172,10 +172,21 @@ impl MoleClient {
     /// GETs `url`, answering a 401 EC-ACT challenge with a credential and redeeming an endorsement for one when needed.
     pub async fn fetch(&self, url: &str) -> Result<Fetched, Error> {
         let url = Url::parse(url).map_err(|_| Error::InvalidUrl)?;
-        let response = self.get(&url).await?;
+        let response = self.get(&url, None).await?;
         // A challenge on a success is optional, and answering it would spend credits for nothing.
-        let Some((credit, redemption_challenge)) = challenged(&response) else {
+        let Some(first) = challenged(&response) else {
             return Ok(read(response).await?);
+        };
+        // Greasing (Protocols §3.2): a Moderator treats a presentation of an unknown type as none and challenges again.
+        let (credit, redemption_challenge) = match greased_authorization() {
+            None => first,
+            Some(authorization) => {
+                let response = self.get(&url, Some(authorization)).await?;
+                match challenged(&response) {
+                    Some(again) => again,
+                    None => return Ok(read(response).await?),
+                }
+            }
         };
 
         let configuration_url = self
@@ -223,9 +234,17 @@ impl MoleClient {
         self.issuer.origin().ascii_serialization()
     }
 
-    async fn get(&self, url: &Url) -> Result<reqwest::Response, Error> {
+    async fn get(
+        &self,
+        url: &Url,
+        authorization: Option<String>,
+    ) -> Result<reqwest::Response, Error> {
+        let mut request = self.http.get(url.clone());
+        if let Some(authorization) = authorization {
+            request = request.header(AUTHORIZATION, authorization);
+        }
         // An https_only client fails to build requests for other schemes.
-        self.http.get(url.clone()).send().await.map_err(|err| {
+        request.send().await.map_err(|err| {
             if err.is_builder() {
                 Error::InvalidUrl
             } else {
@@ -488,6 +507,20 @@ fn challenged(response: &reqwest::Response) -> Option<(CreditChallenge, Option<V
     Some((credit, redemption_challenge))
 }
 
+/// With probability 1/8, a presentation of a random reserved type carrying 32 random bytes.
+fn greased_authorization() -> Option<String> {
+    let mut random = [0; 34];
+    getrandom::fill(&mut random).ok()?;
+    (random[0] % 8 == 0).then(|| {
+        mole_header::authorization(&[("presentation", greased_type(random[1]), &random[2..])])
+    })
+}
+
+/// One of the reserved types 0x?A?A (Protocols §9.2.3).
+fn greased_type(random: u8) -> u16 {
+    u16::from(random >> 4) << 12 | 0x0A0A | u16::from(random & 0x0F) << 4
+}
+
 async fn read(mut response: reqwest::Response) -> reqwest::Result<Fetched> {
     let header = |name| {
         response
@@ -517,4 +550,21 @@ async fn read(mut response: reqwest::Response) -> reqwest::Result<Fetched> {
         body: String::from_utf8_lossy(&body).into_owned(),
         truncated,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    use super::*;
+
+    #[test]
+    fn greased_types_are_the_reserved_values() {
+        assert_eq!(greased_type(0x00), 0x0A0A);
+        assert_eq!(greased_type(0x3C), 0x3ACA);
+        assert_eq!(greased_type(0xFF), 0xFAFA);
+        let types: HashSet<u16> = (0..=u8::MAX).map(greased_type).collect();
+        assert_eq!(types.len(), 256);
+        assert!(types.iter().all(|t| t & 0x0F0F == 0x0A0A));
+    }
 }
