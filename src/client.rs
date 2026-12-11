@@ -516,9 +516,9 @@ fn greased_authorization() -> Option<String> {
     })
 }
 
-/// One of the reserved types 0x?A?A (Protocols §9.2.3).
+/// One of the reserved types 0x0A0A, 0x1A1A, …, 0xFAFA (Protocols §9.2.3), picked by the low four bits of `random`.
 fn greased_type(random: u8) -> u16 {
-    u16::from(random >> 4) << 12 | 0x0A0A | u16::from(random & 0x0F) << 4
+    0x0A0A + 0x1010 * u16::from(random & 0x0F)
 }
 
 async fn read(mut response: reqwest::Response) -> reqwest::Result<Fetched> {
@@ -560,11 +560,11 @@ mod tests {
 
     #[test]
     fn greased_types_are_the_reserved_values() {
-        assert_eq!(greased_type(0x00), 0x0A0A);
-        assert_eq!(greased_type(0x3C), 0x3ACA);
-        assert_eq!(greased_type(0xFF), 0xFAFA);
         let types: HashSet<u16> = (0..=u8::MAX).map(greased_type).collect();
-        assert_eq!(types.len(), 256);
-        assert!(types.iter().all(|t| t & 0x0F0F == 0x0A0A));
+        let reserved = HashSet::from([
+            0x0A0A, 0x1A1A, 0x2A2A, 0x3A3A, 0x4A4A, 0x5A5A, 0x6A6A, 0x7A7A, 0x8A8A, 0x9A9A, 0xAAAA,
+            0xBABA, 0xCACA, 0xDADA, 0xEAEA, 0xFAFA,
+        ]);
+        assert_eq!(types, reserved);
     }
 }
